@@ -1,0 +1,329 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTone(tone) {
+      return tone is string && (tone == 'Normal' || tone == 'Concise' || tone == 'Detailed');
+    }
+
+    function isValidThinkMode(mode) {
+      return mode is string && (mode == 'Deep Think' || mode == 'Fast Reply' || mode == 'Forecast Sim');
+    }
+
+    function isValidPlan(plan) {
+      return plan is string && (plan == 'free' || plan == 'pro' || plan == 'team');
+    }
+
+    function isValidPlanStatus(status) {
+      return status is string && (status == 'active' || status == 'trialing' || status == 'canceled');
+    }
+
+    // Entity Validators
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'provider', 'tone', 'thinkMode', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'firstName', 'lastName', 'displayName', 'photoURL', 'provider', 'tone', 'thinkMode', 'plan', 'planStatus', 'reduceAnimations', 'showStarterPrompts', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('firstName' in data) || (data.firstName is string && data.firstName.size() <= 80))
+        && (!('lastName' in data) || (data.lastName is string && data.lastName.size() <= 80))
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 160
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.provider is string && (data.provider == 'password' || data.provider == 'google.com' || data.provider == 'github.com')
+        && isValidTone(data.tone)
+        && isValidThinkMode(data.thinkMode)
+        && (!('plan' in data) || isValidPlan(data.plan))
+        && (!('planStatus' in data) || isValidPlanStatus(data.planStatus))
+        && (!('reduceAnimations' in data) || data.reduceAnimations is bool)
+        && (!('showStarterPrompts' in data) || data.showStarterPrompts is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchProject(data, projectId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'description', 'topic', 'status', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == projectId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && (!('description' in data) || (data.description is string && data.description.size() <= 1000))
+        && (!('topic' in data) || (data.topic is string && data.topic.size() <= 100))
+        && data.status is string && (data.status == 'active' || data.status == 'archived')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchConversation(data, conversationId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'tone', 'thinkMode', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'projectId', 'title', 'tone', 'thinkMode', 'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == conversationId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && (!('projectId' in data) || (data.projectId is string && (data.projectId == '' || isValidId(data.projectId))))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && isValidTone(data.tone)
+        && isValidThinkMode(data.thinkMode)
+        && (!('lastMessagePreview' in data) || (data.lastMessagePreview is string && data.lastMessagePreview.size() <= 300))
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversationMessage(data, conversationId, messageId) {
+      return data.keys().hasAll(['id', 'ownerId', 'conversationId', 'role', 'text', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'conversationId', 'role', 'text', 'attachedDocumentIds', 'metrics', 'createdAt'])
+        && data.id is string && data.id == messageId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.conversationId is string && data.conversationId == conversationId && isValidId(data.conversationId)
+        && data.role is string && (data.role == 'user' || data.role == 'assistant')
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 20000
+        && (!('attachedDocumentIds' in data) || (data.attachedDocumentIds is list && data.attachedDocumentIds.size() <= 10 && (data.attachedDocumentIds.size() == 0 || data.attachedDocumentIds[0] is string)))
+        && (!('metrics' in data) || (data.metrics is list && data.metrics.size() <= 6))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidResearchDocument(data, documentId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'fileName', 'mimeType', 'sizeBytes', 'sourceType', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'projectId', 'title', 'fileName', 'mimeType', 'sizeBytes', 'sourceType', 'sourceUrl', 'summary', 'extractedText', 'tags', 'storageStatus', 'storageBucket', 'storagePath', 'storageNote', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == documentId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && (!('projectId' in data) || (data.projectId is string && (data.projectId == '' || isValidId(data.projectId))))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 240
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120
+        && data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 52428800
+        && data.sourceType is string && (data.sourceType == 'upload' || data.sourceType == 'article' || data.sourceType == 'note' || data.sourceType == 'url')
+        && (!('sourceUrl' in data) || (data.sourceUrl is string && data.sourceUrl.size() <= 1000))
+        && (!('summary' in data) || (data.summary is string && data.summary.size() <= 4000))
+        && (!('extractedText' in data) || (data.extractedText is string && data.extractedText.size() <= 50000))
+        && (!('tags' in data) || (data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string)))
+        && (!('storageStatus' in data) || (data.storageStatus is string && (data.storageStatus == 'firebase_storage' || data.storageStatus == 'extracted_text_only')))
+        && (!('storageBucket' in data) || (data.storageBucket is string && data.storageBucket.size() <= 240))
+        && (!('storagePath' in data) || (data.storagePath is string && data.storagePath.size() <= 500))
+        && (!('storageNote' in data) || (data.storageNote is string && data.storageNote.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedFinding(data, findingId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'excerpt', 'kind', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'projectId', 'conversationId', 'documentId', 'title', 'excerpt', 'sourceLabel', 'kind', 'createdAt'])
+        && data.id is string && data.id == findingId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && (!('projectId' in data) || (data.projectId is string && (data.projectId == '' || isValidId(data.projectId))))
+        && (!('conversationId' in data) || (data.conversationId is string && (data.conversationId == '' || isValidId(data.conversationId))))
+        && (!('documentId' in data) || (data.documentId is string && (data.documentId == '' || isValidId(data.documentId))))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 240
+        && data.excerpt is string && data.excerpt.size() >= 1 && data.excerpt.size() <= 5000
+        && (!('sourceLabel' in data) || (data.sourceLabel is string && data.sourceLabel.size() <= 200))
+        && data.kind is string && (data.kind == 'bookmark' || data.kind == 'finding' || data.kind == 'citation')
+        && data.createdAt is timestamp;
+    }
+
+    function ownsParentProject(projectId) {
+      return !('projectId' in incoming())
+        || incoming().projectId == ''
+        || (
+          exists(/databases/$(database)/documents/projects/$(projectId))
+          && get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid
+        );
+    }
+
+    function canUnlinkParentProject() {
+      return !('projectId' in existing())
+        || existing().projectId == ''
+        || !exists(/databases/$(database)/documents/projects/$(existing().projectId))
+        || get(/databases/$(database)/documents/projects/$(existing().projectId)).data.ownerId == request.auth.uid;
+    }
+
+    // Health check document for connection validation
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Users collection (PII strictly owner-only; no listing)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['firstName', 'lastName', 'displayName', 'photoURL', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['tone', 'thinkMode', 'reduceAnimations', 'showStarterPrompts', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'planStatus', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['firstName', 'lastName', 'displayName', 'photoURL', 'tone', 'thinkMode', 'reduceAnimations', 'showStarterPrompts', 'updatedAt'])
+        );
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // Research Projects
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(projectId)
+        && isValidResearchProject(incoming(), projectId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid
+        && isValidResearchProject(incoming(), projectId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'topic', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt'])
+        );
+      allow delete: if isSignedIn() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Research Conversations
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn() && isValidId(conversationId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(conversationId)
+        && isValidResearchConversation(incoming(), conversationId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (!('projectId' in incoming()) || ownsParentProject(incoming().projectId));
+      allow update: if isSignedIn()
+        && isValidId(conversationId)
+        && existing().ownerId == request.auth.uid
+        && isValidResearchConversation(incoming(), conversationId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['tone', 'thinkMode', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['lastMessagePreview', 'messageCount', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'lastMessagePreview', 'messageCount', 'updatedAt'])
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['projectId', 'updatedAt'])
+            && incoming().projectId == ''
+            && canUnlinkParentProject()
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(conversationId) && existing().ownerId == request.auth.uid;
+
+      // Conversation Messages Subcollection (Master Gate checks parent conversation)
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && exists(/databases/$(database)/documents/conversations/$(conversationId))
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isSignedIn()
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && isValidConversationMessage(incoming(), conversationId, messageId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/conversations/$(conversationId))
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && exists(/databases/$(database)/documents/conversations/$(conversationId))
+          && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+      }
+    }
+
+    // Research Documents (Uploaded article metadata + saved research materials)
+    match /documents/{documentId} {
+      allow get: if isSignedIn() && isValidId(documentId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(documentId)
+        && isValidResearchDocument(incoming(), documentId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (!('projectId' in incoming()) || ownsParentProject(incoming().projectId));
+      allow update: if isSignedIn()
+        && isValidId(documentId)
+        && existing().ownerId == request.auth.uid
+        && isValidResearchDocument(incoming(), documentId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'summary', 'extractedText', 'tags', 'updatedAt'])
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['projectId', 'updatedAt'])
+            && (!('projectId' in incoming()) || ownsParentProject(incoming().projectId))
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(documentId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Saved Findings & Bookmarks
+    match /savedFindings/{findingId} {
+      allow get: if isSignedIn() && isValidId(findingId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(findingId)
+        && isValidSavedFinding(incoming(), findingId)
+        && incoming().createdAt == request.time
+        && (!('projectId' in incoming()) || ownsParentProject(incoming().projectId));
+      allow update: if isSignedIn()
+        && isValidId(findingId)
+        && existing().ownerId == request.auth.uid
+        && isValidSavedFinding(incoming(), findingId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'excerpt', 'sourceLabel', 'kind'])
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly(['projectId'])
+            && incoming().projectId == ''
+            && canUnlinkParentProject()
+          )
+        );
+      allow delete: if isSignedIn() && isValidId(findingId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

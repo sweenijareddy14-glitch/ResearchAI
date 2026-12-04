@@ -1,0 +1,6 @@
+{
+  "name": "Aurora Sign Up",
+  "description": "A modern, two-column registration interface for Aurora.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

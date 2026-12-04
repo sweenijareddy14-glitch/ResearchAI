@@ -1,0 +1,6 @@
+{
+  "name": "Glass Iris — AI Finance Assistant",
+  "description": "Personal finance AI assistant chat dashboard featuring a living glass iris orb, smart budgeting, savings goals, and expense tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

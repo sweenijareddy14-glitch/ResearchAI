@@ -1,0 +1,39 @@
+{
+  "name": "research-ai-assistant",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": [
+    "1_landing_page",
+    "2_sign_in",
+    "3_chat_page"
+  ],
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "npm run build --workspaces",
+    "start": "node server.ts",
+    "lint": "npm run lint --workspaces"
+  },
+  "dependencies": {
+    "@firebase/eslint-plugin-security-rules": "^0.0.2",
+    "@google/genai": "^3.4.0",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/multer": "^2.3.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
+    "eslint": "^10.15.0",
+    "express": "^4.21.2",
+    "firebase": "^13.4.0",
+    "jose": "^6.2.17",
+    "multer": "^2.5.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "unpdf": "^2.2.2",
+    "vite": "^8.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "tsx": "^4.21.0"
+  }
+}

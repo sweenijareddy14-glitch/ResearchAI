@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --font-manrope: "Manrope", sans-serif;
+  --font-cabin: "Cabin", sans-serif;
+  --font-serif-display: "Instrument Serif", serif;
+  --font-inter: "Inter", sans-serif;
+  --color-primary: #7b39fc;
+  --color-secondary: #2b2344;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+}

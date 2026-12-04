@@ -1,0 +1,8 @@
+{
+  "name": "Research AI",
+  "description": "Explore information, analyse documents, summarise research and discover insights with your AI research assistant.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,451 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account profile and workspace preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254,
+          "description": "User email address."
+        },
+        "firstName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "User first name."
+        },
+        "lastName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "User last name."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display name shown in the workspace."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional avatar URL."
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["password", "google.com", "github.com"],
+          "description": "Authentication provider used."
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["Normal", "Concise", "Detailed"],
+          "description": "Preferred AI response tone."
+        },
+        "thinkMode": {
+          "type": "string",
+          "enum": ["Deep Think", "Fast Reply", "Forecast Sim"],
+          "description": "Preferred AI reasoning mode."
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["free", "pro", "team"],
+          "description": "Active subscription tier."
+        },
+        "planStatus": {
+          "type": "string",
+          "enum": ["active", "trialing", "canceled"],
+          "description": "Current subscription status."
+        },
+        "reduceAnimations": {
+          "type": "boolean",
+          "description": "Whether reduced UI and orb animations are enabled."
+        },
+        "showStarterPrompts": {
+          "type": "boolean",
+          "description": "Whether starter prompt suggestions appear on Research Chat."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last profile update timestamp."
+        }
+      },
+      "required": ["uid", "email", "displayName", "provider", "tone", "thinkMode", "createdAt", "updatedAt"]
+    },
+    "ResearchProject": {
+      "title": "ResearchProject",
+      "description": "User-owned research project grouping conversations, documents, and findings.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique project ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Project title."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Project summary or objective."
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Primary research domain or tag."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"],
+          "description": "Lifecycle status of the project."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Project creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last project update timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "title", "status", "createdAt", "updatedAt"]
+    },
+    "ResearchConversation": {
+      "title": "ResearchConversation",
+      "description": "AI research chat thread owned by a single user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique conversation ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional associated research project ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Conversation title."
+        },
+        "tone": {
+          "type": "string",
+          "enum": ["Normal", "Concise", "Detailed"],
+          "description": "Response tone used for this conversation."
+        },
+        "thinkMode": {
+          "type": "string",
+          "enum": ["Deep Think", "Fast Reply", "Forecast Sim"],
+          "description": "Reasoning mode used for this conversation."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Preview of the latest message."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total number of messages in the conversation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Conversation creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last message timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "title", "tone", "thinkMode", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Individual message inside a research conversation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique message ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent conversation ID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "Message author role."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000,
+          "description": "Message body content."
+        },
+        "attachedDocumentIds": {
+          "type": "array",
+          "description": "Optional list of attached document IDs (max 10)."
+        },
+        "metrics": {
+          "type": "array",
+          "description": "Optional structured insight metrics returned by the assistant (max 6)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Message creation timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "conversationId", "role", "text", "createdAt"]
+    },
+    "ResearchDocument": {
+      "title": "ResearchDocument",
+      "description": "Uploaded article metadata and saved research document materials.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique document ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional associated research project ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Document or article title."
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Original uploaded file name or source identifier."
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "MIME type of the document."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "File size in bytes."
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["upload", "article", "note", "url"],
+          "description": "Source category of the document."
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional external article URL."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Summary of the document."
+        },
+        "extractedText": {
+          "type": "string",
+          "maxLength": 50000,
+          "description": "Extracted plain text content for AI context."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 10 topic tags."
+        },
+        "storageStatus": {
+          "type": "string",
+          "enum": ["firebase_storage", "extracted_text_only"],
+          "description": "Whether original raw file binary was stored in Firebase Storage or only extracted text was saved."
+        },
+        "storageBucket": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Configured Firebase Storage bucket name."
+        },
+        "storagePath": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Firebase Storage object path when raw file binary is preserved."
+        },
+        "storageNote": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Honest status description of raw binary storage outcome."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Upload timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "title", "fileName", "mimeType", "sizeBytes", "sourceType", "createdAt", "updatedAt"]
+    },
+    "SavedFinding": {
+      "title": "SavedFinding",
+      "description": "Bookmarks, saved findings, and citations saved by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique finding ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional associated project ID."
+        },
+        "conversationId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional source conversation ID."
+        },
+        "documentId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Optional source document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Bookmark or finding title."
+        },
+        "excerpt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000,
+          "description": "Saved insight or finding excerpt."
+        },
+        "sourceLabel": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Human-readable source label."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["bookmark", "finding", "citation"],
+          "description": "Type of saved item."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp."
+        }
+      },
+      "required": ["id", "ownerId", "title", "excerpt", "kind", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles and preferences, readable and writable only by the owning user."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ResearchProject" },
+      "description": "User-owned research projects."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/ResearchConversation" },
+      "description": "User-owned AI research conversations."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Messages belonging to a specific research conversation."
+    },
+    "/documents/{documentId}": {
+      "schema": { "$ref": "#/entities/ResearchDocument" },
+      "description": "Uploaded article metadata and saved research materials owned by a user."
+    },
+    "/savedFindings/{findingId}": {
+      "schema": { "$ref": "#/entities/SavedFinding" },
+      "description": "User bookmarks and saved research findings."
+    }
+  }
+}
