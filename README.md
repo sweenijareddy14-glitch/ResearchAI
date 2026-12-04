@@ -1,8 +1,8 @@
 # Research AI Assistant
 
-\<p align="center">   \<strong>An intelligent workspace for academic research and document analysis.\</strong> \</p>
+An intelligent workspace for academic research and document analysis.
 
-\<p align="center">   Research smarter. Understand deeper. Discover faster. \</p>
+Research smarter. Understand deeper. Discover faster. 
 
 ---
 
